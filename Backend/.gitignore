@@ -1,1 +1,14 @@
-venv
+venv310
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+venv310/
+.env
+
+# Django
+db.sqlite3
+media/
+staticfiles/
