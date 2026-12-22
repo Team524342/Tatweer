@@ -46,6 +46,10 @@ INSTALLED_APPS = [
     # Our apps
     'accounts',
     'products',
+    'cart',
+    'wishlist',
+    'orders',
+    'payments',
 ]
 
 REST_FRAMEWORK = {
