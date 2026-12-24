@@ -25,6 +25,8 @@ urlpatterns = [
 
     path('reviews/', include('reviews.urls')),
 
+    path('support/', include('support.urls')),
+
 ]
 
 

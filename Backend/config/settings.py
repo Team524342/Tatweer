@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'payments',
     'inventory',
     'reviews',
+    'support',
 ]
 
 REST_FRAMEWORK = {
