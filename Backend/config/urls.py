@@ -21,6 +21,10 @@ urlpatterns = [
 
     path('payments/', include('payments.urls')),
 
+    path('inventory/', include('inventory.urls')),
+
+    path('reviews/', include('reviews.urls')),
+
 ]
 
 

@@ -3,7 +3,7 @@ from django.shortcuts import render
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import F
+# from django.db.models import F
 from django.shortcuts import get_object_or_404
 
 from rest_framework.views import APIView
@@ -16,7 +16,7 @@ from cart.models import Cart, CartItem
 
 from .models import Order, OrderItem
 from .serializers import OrderSerializer, CheckoutSerializer
-
+from inventory.models import InventoryTransaction
 
 def is_order_staff(user):
     return (
@@ -117,11 +117,25 @@ class CheckoutView(APIView):
                     subtotal=subtotal
                 )
 
-                Product.objects.filter(
-                    pk=product.pk,
-                    stock__gte=quantity
-                ).update(
-                    stock=F('stock') - quantity
+                previous_stock = product.stock
+
+                if quantity > previous_stock:
+                    raise serializers.ValidationError(
+                        "Insufficient stock."
+                    )
+
+                product.stock = previous_stock - quantity
+                product.save(update_fields=['stock', 'updated_at'])
+
+                InventoryTransaction.objects.create(
+                    product=product,
+                    movement_type='order_deduction',
+                    quantity=quantity,
+                    previous_stock=previous_stock,
+                    new_stock=product.stock,
+                    reference=str(order.order_number),
+                    notes='Stock deducted for customer order',
+                    performed_by=request.user
                 )
 
             # Empty the cart only after successful order creation.
@@ -254,11 +268,26 @@ class CancelOrderView(APIView):
 
             for item in order.items.all():
 
-                Product.objects.filter(
+                product = Product.objects.select_for_update().get(
                     pk=item.product_id
-                ).update(
-                    stock=F('stock') + item.quantity
                 )
+
+                previous_stock = product.stock
+
+                product.stock = previous_stock + item.quantity
+                product.save(update_fields=['stock', 'updated_at'])
+
+                InventoryTransaction.objects.create(
+                    product=product,
+                    movement_type='order_return',
+                    quantity=item.quantity,
+                    previous_stock=previous_stock,
+                    new_stock=product.stock,
+                    reference=str(order.order_number),
+                    notes='Stock restored after order cancellation',
+                    performed_by=request.user
+                )
+
 
             order.status = 'cancelled'
             order.save(update_fields=['status', 'updated_at'])

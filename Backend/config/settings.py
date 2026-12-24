@@ -51,6 +51,8 @@ INSTALLED_APPS = [
     'wishlist',
     'orders',
     'payments',
+    'inventory',
+    'reviews',
 ]
 
 REST_FRAMEWORK = {
